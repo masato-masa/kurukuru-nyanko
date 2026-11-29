@@ -1,0 +1,359 @@
+/* プレイ画面。ヘッダー・丸ボタン・ツール行・シートは shared/chrome.css が持つ。 */
+
+.game-screen {
+  position: relative;
+  gap: 4px;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  padding: calc(6px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
+    calc(4px + env(safe-area-inset-left));
+}
+.board-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 盤。大きさは JS が決める。タイルの位置は transform だけで動かす（盤そのものは 1px も動かない）。 */
+.stage {
+  flex: none;
+  position: relative;
+}
+.board {
+  position: absolute;
+  border-radius: 14px;
+  background-color: var(--board-bg);
+  box-shadow: 0 2px 10px rgb(90 70 40 / 0.22), inset 0 0 0 2px var(--board-edge);
+  overflow: hidden;
+  touch-action: manipulation;
+  transition: box-shadow 0.4s;
+}
+.board.solved {
+  box-shadow: 0 0 0 3px #f3c55a, 0 4px 18px rgb(243 197 90 / 0.55);
+}
+.tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--t, 60px) * 0.15);
+  background-image: var(--pic);
+  background-size: var(--pw) var(--ph);
+  background-repeat: no-repeat;
+  transform: scale(0.94);
+  box-shadow: 0 1px 3px rgb(60 40 20 / 0.4);
+  transition: transform 0.4s var(--ease), border-radius 0.4s var(--ease), box-shadow 0.4s;
+}
+.board.solved .face {
+  transform: scale(1.006);
+  border-radius: 0;
+  box-shadow: none;
+}
+.tn {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  min-width: 1.3em;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: rgb(60 40 70 / 0.5);
+  color: #fff;
+  font-size: clamp(9px, calc(var(--t, 60px) * 0.2), 13px);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  transition: opacity 0.3s;
+}
+.board.solved .tn,
+.board.solved .pin,
+.board.solved .dot,
+.board.solved .hl {
+  opacity: 0;
+  pointer-events: none;
+}
+.tile.fixed .face {
+  box-shadow: inset 0 0 0 2.5px #e5586b, 0 1px 3px rgb(60 40 20 / 0.4);
+}
+.pin {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 42%;
+  height: 42%;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+.pin svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 押す点（盤の上）。ボタンは 1 マス四方で、となりの点とは かさならない。見える丸は中に。 */
+.dot {
+  position: absolute;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dot-in {
+  width: var(--d, 28px);
+  height: var(--d, 28px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(115 80 86 / 0.84);
+  border: 2.5px solid #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.38);
+  transition: transform 0.12s var(--ease);
+}
+.dot.ccw .dot-in {
+  background: rgb(120 96 196 / 0.9);
+}
+.dot.big .dot-in {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.75), 0 0 0 5px rgb(115 80 86 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
+}
+.dot.big.ccw .dot-in {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.75), 0 0 0 5px rgb(120 96 196 / 0.65), 0 2px 8px rgb(0 0 0 / 0.4);
+}
+.dot-in svg {
+  width: 70%;
+  height: 70%;
+}
+.dot:active .dot-in {
+  transform: scale(0.86);
+}
+.dot:focus-visible .dot-in,
+.slide-btn:focus-visible .slide-in {
+  outline: 3px solid var(--hint);
+  outline-offset: 2px;
+}
+.hl {
+  position: absolute;
+  z-index: 8;
+  border-radius: 10px;
+  border: 3px dashed rgb(120 96 196 / 0.95);
+  background: rgb(145 121 209 / 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.1s;
+}
+.hl.show {
+  opacity: 1;
+}
+
+/* ずらしボタン（盤の外） */
+.slide-btn {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.slide-in {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.25);
+  transition: transform 0.12s var(--ease);
+}
+.slide-in svg {
+  width: 62%;
+  height: 62%;
+}
+.slide-btn:active .slide-in {
+  transform: scale(0.86);
+}
+.is-cleared .slide-btn {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+/* ヒント */
+.dot.hint .dot-in,
+.slide-btn.hint .slide-in {
+  background: var(--hint);
+  animation: pulse 0.9s ease-in-out infinite;
+}
+.tool.hint {
+  animation: pulse 0.9s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 7px rgb(255 157 46 / 0.35);
+  }
+}
+
+.spark {
+  position: absolute;
+  z-index: 12;
+  color: #ffcf4a;
+  font-size: 18px;
+  font-style: normal;
+  pointer-events: none;
+  text-shadow: 0 0 6px rgb(255 255 255 / 0.9);
+  animation: twinkle 1.2s ease-out both;
+}
+@keyframes twinkle {
+  from {
+    transform: scale(0) rotate(0deg);
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5) rotate(120deg) translateY(-14px);
+    opacity: 0;
+  }
+}
+
+/* メッセージ。空でも高さを取って盤が動かないようにする */
+.msg {
+  flex: none;
+  width: 100%;
+  max-width: 560px;
+  height: 34px;
+  margin: 0;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.3;
+  overflow: hidden;
+  color: var(--title);
+}
+.msg.note {
+  color: #a8651a;
+  font-weight: 700;
+}
+
+.tools {
+  flex: none;
+  gap: 22px;
+}
+.game-screen .tool {
+  width: 52px;
+  height: 52px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.game-screen .tool svg {
+  width: 56%;
+  height: 56%;
+}
+
+/* 低い画面（320×568 など）: 余白を詰めて盤を大きくする */
+@media (max-height: 640px) {
+  .game-screen {
+    gap: 2px;
+    padding-top: calc(4px + env(safe-area-inset-top));
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+  }
+  .msg {
+    height: 30px;
+    font-size: 12px;
+  }
+  .game-screen .tool {
+    width: 46px;
+    height: 46px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .tools {
+    gap: 18px;
+  }
+}
+@media (max-width: 340px) {
+  .game-screen {
+    padding-left: calc(2px + env(safe-area-inset-left));
+    padding-right: calc(2px + env(safe-area-inset-right));
+  }
+}
+
+/* クリア */
+.message-card {
+  text-align: center;
+}
+.message-title {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--title);
+}
+.message-stars {
+  margin: 2px 0;
+  font-size: 2rem;
+  letter-spacing: 6px;
+  animation: bounce 720ms 300ms cubic-bezier(0.34, 1.7, 0.5, 1) both;
+}
+@keyframes bounce {
+  from {
+    transform: scale(0.5) translateY(14px);
+    opacity: 0;
+  }
+}
+.message-sub {
+  margin: 2px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.message-sub:empty {
+  height: 8px;
+  margin: 0;
+}
+.message-buttons {
+  display: grid;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-stars,
+  .dot.hint .dot-in,
+  .slide-btn.hint .slide-in,
+  .tool.hint,
+  .spark {
+    animation: none;
+  }
+  .face,
+  .board {
+    transition: none;
+  }
+}
