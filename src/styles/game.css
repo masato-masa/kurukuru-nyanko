@@ -74,8 +74,10 @@
 }
 .tn {
   position: absolute;
-  left: 3px;
+  /* 押す点は マスの角に重なるので、番号は 上の辺の まんなかに置く（向きの「上」の目印にもなる） */
+  left: 50%;
   top: 3px;
+  transform: translateX(-50%);
   min-width: 1.3em;
   padding: 0 4px;
   border-radius: 9px;

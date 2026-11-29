@@ -90,3 +90,95 @@ function path(C: Compiled, F: Side, B: Side, meet: string): number[] {
 
 /** 最少手数だけ欲しいとき */
 export const distance = (C: Compiled, from: Uint8Array, maxNodes?: number): number | null => solve(C, from, maxNodes)?.length ?? null;
+
+/** 動かし m を 1 回かけたあと、元の状態へ戻すための押し方（逆の動かしがあれば 1 回、なければ m を周期ぶんくりかえす） */
+export function undoPress(C: Compiled, m: number): number[] {
+  const mv = C.mvs[m]!;
+  for (let j = 0; j < C.mvs.length; j++) {
+    const o = C.mvs[j]!;
+    let id = true;
+    for (let i = 0; i < C.n && id; i++) if (o.to[mv.to[i]!] !== i || ((mv.dr[i]! + o.dr[mv.to[i]!]!) & 3) !== 0) id = false;
+    if (id) return [j];
+  }
+  // 周期: m を k 回かけると元に戻る → あと k − 1 回
+  let s = C.goal;
+  for (let k = 1; k <= 24; k++) {
+    s = applyMv(s, mv);
+    if (isSolved(s, C.goal)) return new Array<number>(k - 1).fill(m);
+  }
+  return [];
+}
+
+/** 押した手の列から、打ち消し合う手（直後の逆の手・同じ手を一周ぶん）をのぞく */
+export function reduceHist(C: Compiled, hist: number[]): number[] {
+  const st: number[] = [];
+  for (const m of hist) {
+    st.push(m);
+    for (;;) {
+      const n = st.length;
+      if (n >= 2) {
+        const u = undoPress(C, st[n - 2]!);
+        if (u.length === 1 && u[0] === st[n - 1]) {
+          st.length = n - 2;
+          continue;
+        }
+      }
+      const k = undoPress(C, m).length + 1; // m を k 回押すと元に戻る（逆の動かしがあれば 2 回 = 打ち消しは上で済み）
+      if (k > 1 && n >= k && st.slice(n - k).every((x) => x === m) && undoPress(C, m).every((x) => x === m)) {
+        st.length = n - k;
+        continue;
+      }
+      break;
+    }
+  }
+  return st;
+}
+
+/** 手順の途中で同じ状態にもどってくる（一周して何も変わらない）ところを取りのぞく */
+export function cutLoops(C: Compiled, from: Uint8Array, seq: number[]): number[] {
+  const out: number[] = [];
+  const at = new Map<string, number>([[keyOf(from), 0]]); // 状態 → そこまでに積んだ手数
+  let s = from;
+  for (const m of seq) {
+    s = applyMv(s, C.mvs[m]!);
+    const k = keyOf(s);
+    const i = at.get(k);
+    if (i !== undefined) {
+      for (const [kk, v] of at) if (v > i) at.delete(kk);
+      out.length = i;
+    } else {
+      out.push(m);
+      at.set(k, out.length);
+    }
+  }
+  return out;
+}
+
+export interface Plan {
+  seq: number[];
+  /** 最短の手順か（false: 遠いので、押してきた手を逆にたどる手順） */
+  exact: boolean;
+}
+
+/**
+ * ヒントの手順を必ず出す（はじめの状態からは必ず解ける）。
+ *  1. 最短。探索は小さく区切り、遠ければ すぐ あきらめる（Worker でも 端末が遅くても 1 秒ほどで返すため）。
+ *  2. 届かないとき: 押してきた手を逆にたどって はじめの状態へ戻り、そこから最短。長いときは はじめの数手だけ出し、
+ *     近づいたら また 1. から探しなおす（途中で最短が見つかれば そちらへ乗りかえる）。
+ *     「1 枚ぶん直す」ような部分目標も試したが、直した手を またもどす分だけ 道が 3 倍ほど長くなったので採らなかった。
+ */
+export function hintPlan(C: Compiled, from: Uint8Array, hist: number[], startSol: number[] | null, nearMax = 40_000): Plan | null {
+  const a = solve(C, from, nearMax);
+  if (a && a.length) return { seq: a, exact: true };
+  const sol = startSol ?? solve(C, C.start, 4_000_000);
+  if (!sol) return null;
+  const raw: number[] = [];
+  const red = reduceHist(C, hist);
+  for (let i = red.length - 1; i >= 0; i--) raw.push(...undoPress(C, red[i]!));
+  const back = reduceHist(C, raw);
+  for (let len = 4; ; len += 4) {
+    const seq = cutLoops(C, from, len < back.length ? back.slice(0, len) : back.concat(sol));
+    if (seq.length) return { seq, exact: false };
+    if (len >= back.length) return null;
+  }
+}

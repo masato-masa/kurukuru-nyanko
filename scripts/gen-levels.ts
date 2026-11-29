@@ -66,7 +66,7 @@ export const SPECS: Spec[][] = [
   // W5 おおまわり（3×3 を回す）
   [
     S(4, 4, 'T00+ T01- T10- T11+', 'learn', [1, 1], { learn: 'T00+' }),
-    S(4, 4, 'T00+ T01- T10- T11+', 'chain', [4, 4]),
+    S(4, 5, 'T00+ T01- T02+ T10- T11+ T12-', 'chain', [5, 5]),
     S(4, 5, 'T00+ T01- T02+ T10- T11+ T12-', 'near', [6, 6], { mis: 9 }),
     S(4, 5, 'T00+ T01- T02+ T10- T11+ T12-', 'boss', [7, 7]),
     S(5, 5, 'T00+ T01- T02+ T10- T11+ T12- T20+ T21- T22+', 'boss', [8, 8]),
@@ -74,7 +74,7 @@ export const SPECS: Spec[][] = [
   // W6 ピンどめ（動かないタイル）
   [
     S(3, 3, 'R01+ R10+ R11+', 'learn', [1, 1], { fixed: '00', learn: 'R11+' }),
-    S(3, 4, 'R01+ R02- R10- R11+ R12+', 'chain', [5, 5], { fixed: '00' }),
+    S(3, 4, 'R01+ R02- R10- R11+ R12+', 'chain', [6, 6], { fixed: '00' }),
     S(4, 4, 'R01+ R02- R10- R11+ R12+ R20+ R21-', 'near', [6, 6], { fixed: '00 33', mis: 4 }),
     S(4, 5, 'R01+ R03- R11- R12+ R20+ R22- H1± H2±', 'chain', [6, 6], { fixed: '00 34' }),
     S(4, 5, 'R01+ R03- R11- R12+ R20+ R22- H1± H2±', 'boss', [8, 8], { fixed: '00 34' }),
@@ -82,17 +82,17 @@ export const SPECS: Spec[][] = [
   // W7 むき（絵も回る）
   [
     S(3, 3, 'R00+ R01- R10- R11+', 'learn', [1, 1], { orient: true, learn: 'R00+' }),
-    S(3, 3, 'R00+ R01- R10- R11+', 'chain', [6, 6], { orient: true }),
-    S(3, 4, 'R00+ R01- R02+ R10- R11+ R12-', 'near', [6, 6], { orient: true, mis: 4 }),
-    S(4, 4, 'R00+ R01- R02+ R10- R11+ R12- R20+ R21- R22+', 'near', [6, 6], { orient: true, mis: 4 }),
+    S(3, 4, 'R00+ R01- R02+ R10- R11+ R12-', 'chain', [7, 7], { orient: true }),
+    S(3, 4, 'R00+ R01- R02+ R10- R11+ R12-', 'near', [7, 7], { orient: true, mis: 4 }),
+    S(4, 4, 'R00+ R01- R02+ R10- R11+ R12- R20+ R21- R22+', 'near', [7, 7], { orient: true, mis: 4 }),
     S(4, 4, 'R00+ R01- R02+ R10- R11+ R12- R20+ R21- R22+', 'boss', [9, 9], { orient: true }),
   ],
   // W8 ぜんぶ
   [
     S(3, 4, 'R00+ R01- R12+ H1± H2±', 'rand', [4, 4], { orient: true, fixed: '03' }),
-    S(4, 4, 'R01+ R10- R12- R21+ R22- H3± V3±', 'chain', [6, 6], { orient: true, fixed: '00' }),
-    S(4, 4, 'T00+ T11- R02+ R20+ H3±', 'near', [6, 6], { orient: true, mis: 4 }),
-    S(4, 5, 'T00+ T11- R13- R20+ H3± V3±', 'near', [7, 7], { orient: true, mis: 9, fixed: '04' }),
+    S(4, 4, 'R01+ R10- R12- R21+ R22- H3± V3±', 'chain', [7, 7], { orient: true, fixed: '00' }),
+    S(4, 4, 'T00+ T11- R02+ R20+ H3±', 'near', [7, 7], { orient: true, mis: 4 }),
+    S(4, 5, 'T00+ T11- R13- R20+ H3± V3±', 'near', [8, 8], { orient: true, mis: 9, fixed: '04' }),
     S(5, 5, 'T00+ T02- T20- T22+ T11+ H4± V4±', 'boss', [9, 9], { orient: true }),
   ],
 ];

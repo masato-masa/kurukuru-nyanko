@@ -4,7 +4,7 @@ import { starsOf } from '../logic.ts';
 // 他のゲームと被らない接頭辞（kuru:）。クリア・★は面の番号（1-1〜8-5）に付く。
 // 途中のようす（KEY_SAVE）は「押した動かしの番号の列」。面を作り直したら v を上げて捨てる（★の記録は面番号に付くので残す）。
 const KEY = 'kuru:v1';
-const KEY_SAVE = 'kuru:save:v1';
+const KEY_SAVE = 'kuru:save:v2';
 type Rec = { stars: 1 | 2 | 3 };
 /** 途中のようす。h = 押した動かしの番号の列（もどすで減る） */
 export interface Saved {

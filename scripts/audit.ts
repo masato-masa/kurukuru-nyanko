@@ -8,6 +8,7 @@
 //              記録した par と一致する。IDA* は par − 1 手以内に解が無いことも示す。
 //  D 動かし    src/logic.ts の置換と、この中で別に書いた動かしが、でたらめな状態で一致する
 //  E ヒント    はじめの状態と、でたらめに崩した状態から、ヒント（最短の次の 1 手）を辿ると、毎手 最少手数が 1 ずつ減って必ず解ける
+//  E2 遠いヒント  最短が見つからないほど遠い状態（でたらめに 14 手崩す）でも、ヒントが毎回 次の 1 手を出し、辿れば必ず解ける（呼び出し 1 回あたりの時間も測る）
 //  F 単調      ワールド内で 盤のマス数・par が減らない
 //  G 新要素    各ワールドの 1 面目に そのワールドの新しい動かしがある
 //  H 手筋      near はずれ ≤ 規定、boss はずれ 6 割以上、2〜5 面目は chain/near/boss/rand（1 面目だけ learn・par 1）
@@ -15,7 +16,7 @@
 //  J 再現      生成器を回し直すと levels.json と一致
 import { readFileSync } from 'node:fs';
 import { applyMv, compile, isSolved, misplaced, starsOf, type Compiled, type LevelDef, type MoveDef } from '../src/logic.ts';
-import { distance, solve } from '../src/solver.ts';
+import { distance, hintPlan, solve } from '../src/solver.ts';
 import { mulberry32 } from '../src/rng.ts';
 import { SPECS, buildAll, toJson } from './gen-levels.ts';
 import { exactRate, monteCarlo } from './rates.ts';
@@ -218,6 +219,55 @@ for (const l of levels) {
 }
 console.log(`ヒント: ${hintRuns} 本の道を辿り（${hintSteps} 手）、毎手 最少手数が 1 減った（探索上限で見送り ${skipped}）`);
 
+// ---------------------------------------------------------------- E2 遠いヒント（src/hint.ts と同じ手順: 道を覚えて辿り、道から外れたら hintPlan で探しなおす）
+{
+  let worst = 0;
+  let steps = 0;
+  let runs = 0;
+  let farPlans = 0;
+  for (const l of levels) {
+    const C = compiled.get(l.id)!;
+    const startSol = solve(C, C.start)!;
+    for (let t = 0; t < 2; t++) {
+      let s: Uint8Array = C.start;
+      const hist: number[] = [];
+      for (let i = 0; i < 14; i++) {
+        const m = Math.floor(rngD() * C.mvs.length);
+        s = applyMv(s, C.mvs[m]!);
+        hist.push(m);
+      }
+      const path = new Map<string, { seq: number[]; exact: boolean }>();
+      let n = 0;
+      while (!isSolved(s, C.goal) && n < 300) {
+        const key = Array.from(s).join(',');
+        let h = path.get(key);
+        if (!h) {
+          const t0 = Date.now();
+          const p = hintPlan(C, s, hist, startSol);
+          worst = Math.max(worst, Date.now() - t0);
+          if (!p) break;
+          if (!p.exact) farPlans++;
+          for (const [k, v] of path) if (!v.exact) path.delete(k);
+          let q = s;
+          for (let i = 0; i < p.seq.length; i++) {
+            path.set(Array.from(q).join(','), { seq: p.seq.slice(i), exact: p.exact });
+            q = applyMv(q, C.mvs[p.seq[i]!]!);
+          }
+          h = path.get(key)!;
+        }
+        s = applyMv(s, C.mvs[h.seq[0]!]!);
+        hist.push(h.seq[0]!);
+        n++;
+      }
+      check(isSolved(s, C.goal), `面 ${l.id}: 遠いヒントを辿っても ${n} 手でそろわない`);
+      steps += n;
+      runs++;
+    }
+  }
+  check(worst <= 1500, `遠いヒントの 1 回の探索が長い: ${worst}ms`);
+  console.log(`遠いヒント: ${runs} 本（14 手崩した状態から）を辿って全部そろった（平均 ${(steps / runs).toFixed(1)} 手・最短が届かず「もどる」案内にした探索 ${farPlans} 回・探索 1 回の最長 ${worst}ms）`);
+}
+
 // ---------------------------------------------------------------- F 単調 / G 新要素 / H 手筋
 for (let w = 0; w < 8; w++) {
   const ls = data[w]!.levels;
@@ -250,22 +300,31 @@ for (let w = 0; w < 8; w++)
 console.log('★のしきい値（par → 3★ / 2★）:', [1, 3, 5, 7, 9].map((p) => `${p}→${p}/${[...Array(40).keys()].filter((m) => starsOf(m, p) >= 2).pop()}`).join('  '));
 
 // ---------------------------------------------------------------- I でたらめ成功率
-// 正確な値: めやす回だけ でたらめに押して、ちょうど最短手順になる確率（数え上げ）。世界の値 = 5 面の 10 を底とする対数の平均（幾何平均）。
-// 参考値: めやす×2+2 手以内に どこかでそろう割合（試行。1 面目は動かしが 1〜4 個で par 1 なので 1 面目だけ大きい）。
+// 正確な値: めやす回だけ でたらめに押して、ちょうど最短手順になる確率 p（数え上げ。試行では測れない 1e-9 でも誤差なし）。
+//   幾何平均 = 5 面の log10 p の平均 / 算術平均 = 2〜5 面目の p の平均（1 面目は learn・par 1 で p = 1/動かし数 になるので除く）。
+//   どちらもワールド順に下がること（KN-4）。
+// 参考値: めやす×2+2 手以内に どこかでそろう割合（試行。1 面目だけ大きいので全 5 面の平均と 2〜5 面目の平均を両方出す）。
 const TRIALS = quick ? 3000 : 40000;
 const rngR = mulberry32(7);
 console.log('でたらめ成功率');
-console.log('  W   正確: 10^平均(log10 p) | 面ごとの log10 p (最短手順の本数)                 | 参考: 試行で測った平均');
+console.log('  W   幾何(5面)  算術(2-5面) | 面ごとの log10 p (最短手順の本数)                   | 参考: 試行 全5面 / 2-5面');
 const worldGeo: number[] = [];
+const worldAri: number[] = [];
 for (let w = 0; w < 8; w++) {
   const ex = data[w]!.levels.map((l) => exactRate(compiled.get(l.id)!, l.par));
   const geo = ex.reduce((s, e) => s + Math.log10(e.p), 0) / 5;
+  const ari = ex.slice(1).reduce((s, e) => s + e.p, 0) / 4;
   worldGeo.push(geo);
+  worldAri.push(ari);
   const mc = data[w]!.levels.map((l) => monteCarlo(compiled.get(l.id)!, l.par * 2 + 2, TRIALS, rngR));
   const mean = mc.reduce((x, y) => x + y, 0) / 5;
-  console.log(`  W${w + 1}  1e${geo.toFixed(2).padStart(6)}  | ${ex.map((e) => `${Math.log10(e.p).toFixed(1)}(${e.paths})`).join(' ').padEnd(52)} | ${(mean * 100).toFixed(3)}%  [${mc.map((r) => (r * 100).toFixed(1)).join(' ')}]`);
+  const mean4 = mc.slice(1).reduce((x, y) => x + y, 0) / 4;
+  console.log(`  W${w + 1}  1e${geo.toFixed(2).padStart(6)}  ${ari.toExponential(2)} | ${ex.map((e) => `${Math.log10(e.p).toFixed(1)}(${e.paths})`).join(' ').padEnd(52)} | ${(mean * 100).toFixed(2)}% / ${(mean4 * 100).toFixed(3)}%`);
 }
-for (let w = 1; w < 8; w++) check(worldGeo[w]! < worldGeo[w - 1]!, `でたらめ成功率が W${w} → W${w + 1} で下がらない（1e${worldGeo[w - 1]!.toFixed(2)} → 1e${worldGeo[w]!.toFixed(2)}）`);
+for (let w = 1; w < 8; w++) {
+  check(worldGeo[w]! < worldGeo[w - 1]!, `でたらめ成功率（幾何）が W${w} → W${w + 1} で下がらない（1e${worldGeo[w - 1]!.toFixed(2)} → 1e${worldGeo[w]!.toFixed(2)}）`);
+  check(worldAri[w]! < worldAri[w - 1]!, `でたらめ成功率（2〜5 面目の算術）が W${w} → W${w + 1} で下がらない（${worldAri[w - 1]!.toExponential(2)} → ${worldAri[w]!.toExponential(2)}）`);
+}
 
 // ---------------------------------------------------------------- J 再現
 if (!quick) {

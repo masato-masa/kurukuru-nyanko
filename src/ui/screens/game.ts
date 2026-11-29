@@ -494,11 +494,11 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     sfx.hint();
     setMsg('かんがえ中…');
     const start = cur().state;
-    const mi = await hinter.next(start);
+    const h = await hinter.next(start, moves.slice());
     hinting = false;
     if (disposed || cleared) return;
     if (cur().state !== start && keyOf(cur().state) !== keyOf(start)) return; // 考えているあいだに動かした
-    if (mi === null) {
+    if (h === null) {
       setMsg('ずいぶん はなれたよ。「もどす」か「やりなおし」で もどろう', true, 4200);
       undoBtn.classList.add('hint');
       hintMove = -2;
@@ -508,10 +508,11 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       }, 3500);
       return;
     }
+    const mi = h.mi;
     hintMove = mi;
     ctls[mi]!.el.classList.add('hint');
     showRegion(mi);
-    setMsg(`ここを おすと いいよ（${dirWord(C.mvs[mi]!)}）`, true);
+    setMsg(h.exact ? `ここを おすと いいよ（${dirWord(C.mvs[mi]!)}）` : `ずいぶん はなれたので、まず もどるよ。ここを おす（${dirWord(C.mvs[mi]!)}）`, true);
     window.clearTimeout(hintTimer);
     hintTimer = window.setTimeout(clearHint, 6000);
   };

@@ -1,6 +1,6 @@
 // 絵はすべてコード製の SVG。画像ファイルは持たない。
 // 盤全体で 1 枚の猫の絵（sceneSvg）を描き、タイルは その一部を切り出して見せる（CSS の background-position）。
-// 絵の違いは 形（耳・しっぽ・小物・散らした星やはなびら）で見分けられる。色だけに頼らない。
+// 絵の違いは 形（耳・しっぽ・小物・散らした飾り）と、マスごとの目印（形のちがう小さな絵。となりと同じ形にしない）で見分けられる。色だけに頼らない。
 import { mulberry32, hash2 } from '../rng.ts';
 
 interface Fur {
@@ -48,6 +48,63 @@ const star = (x: number, y: number, r: number): string => {
   }
   return pts.join(' ');
 };
+
+
+/**
+ * 目印（ランドマーク）。どのマスにも 1 つずつ、形のちがう大きめの絵を置く。
+ * 空の高さのマスは空のもの、地面の高さのマスは地面のものから、となりどうしが同じ形・同じ色にならないように選ぶ。
+ * 形に上下があるので、向きのある面（むき）でも どちらが上か分かる。
+ */
+const INK = '#3b2a4a';
+const LM_COL = ['#ff6b8a', '#ffb02e', '#7a63e0', '#2fb5a3', '#ef5b3a', '#4aa3ff'];
+const sw = `stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"`;
+const SKY_LM: ((c: string) => string)[] = [
+  (c) => `<ellipse cx="0" cy="-6" rx="11" ry="13" fill="${c}" ${sw}/><path d="M0 7 l-3 4 h6 z" fill="${c}" ${sw}/><path d="M0 11 q-5 6 0 11 q5 5 0 10" fill="none" ${sw}/>`, // 風船
+  (c) => `<polygon points="0,-16 11,-2 0,12 -11,-2" fill="${c}" ${sw}/><path d="M0 -16 V12 M-11 -2 H11" ${sw} fill="none"/><path d="M0 12 q-7 6 0 11 q7 5 0 10" fill="none" ${sw}/>`, // たこ
+  (c) => `<polygon points="${star(0, 0, 15)}" fill="${c}" ${sw}/>`, // 星
+  (c) => `<path d="M0 12 C-18 -2 -12 -16 0 -8 C12 -16 18 -2 0 12 Z" fill="${c}" ${sw}/>`, // ハート
+  (c) => `<circle r="8" fill="${c}" ${sw}/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path d="M0 -12 V-17" ${sw} transform="rotate(${i * 45})"/>`).join('')}`, // 太陽
+  (c) => `<path d="M6 -15 A15 15 0 1 0 12 8 A11 11 0 1 1 6 -15 Z" fill="${c}" ${sw}/>`, // 三日月
+  (c) => `<polygon points="-16,2 16,-10 6,12 0,4 -6,10" fill="${c}" ${sw}/><path d="M16 -10 L0 4" ${sw} fill="none"/>`, // 紙ひこうき
+  (c) => `<path d="M-16 -2 Q-8 -14 0 -2 Q8 -14 16 -2" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M-16 -2 Q-8 -14 0 -2 Q8 -14 16 -2" fill="none" ${sw} opacity="0.55"/>`, // とり
+  (c) => `<ellipse cx="-8" cy="-4" rx="8" ry="11" fill="${c}" ${sw} transform="rotate(-25 -8 -4)"/><ellipse cx="8" cy="-4" rx="8" ry="11" fill="${c}" ${sw} transform="rotate(25 8 -4)"/><rect x="-2" y="-8" width="4" height="20" rx="2" fill="${INK}"/>`, // ちょうちょ
+];
+const GROUND_LM: ((c: string) => string)[] = [
+  (c) => `<rect x="-3" y="2" width="6" height="14" fill="#9a6a3a" ${sw}/><circle cy="-6" r="13" fill="${c}" ${sw}/>`, // 木
+  (c) => `<rect x="-4" y="0" width="8" height="14" rx="2" fill="#fff6e0" ${sw}/><path d="M-16 2 A16 14 0 0 1 16 2 Z" fill="${c}" ${sw}/><circle cx="-6" cy="-4" r="2.2" fill="#fff"/><circle cx="5" cy="-6" r="2.2" fill="#fff"/>`, // きのこ
+  (c) => `<path d="M-8 18 V-16" ${sw} fill="none"/><polygon points="-8,-16 14,-9 -8,-2" fill="${c}" ${sw}/>`, // はた
+  (c) => `<path d="M0 4 V18" stroke="#3e9b4f" stroke-width="3.4" stroke-linecap="round"/>${[0, 1, 2, 3, 4].map((i) => `<ellipse cy="-8" rx="5.5" ry="8" fill="${c}" ${sw} transform="rotate(${i * 72} 0 -1) translate(0 0)"/>`).join('')}<circle cy="-1" r="4.2" fill="#ffe16b" ${sw}/>`, // はな
+  (c) => `<path d="M0 -4 V16 q0 4 -4 4" fill="none" ${sw}/><path d="M-17 -2 A17 15 0 0 1 17 -2 Q8 -6 0 -2 Q-8 -6 -17 -2 Z" fill="${c}" ${sw}/>`, // かさ
+  (c) => `<rect x="-13" y="-2" width="26" height="18" fill="#fff6e0" ${sw}/><polygon points="-16,-2 0,-16 16,-2" fill="${c}" ${sw}/><rect x="-3" y="6" width="6" height="10" fill="#9a6a3a" ${sw}/>`, // いえ
+  (c) => `<rect x="-4" y="-14" width="8" height="30" rx="4" fill="${c}" ${sw}/><path d="M-4 2 H-11 V-6 M4 -2 H11 V-10" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M-4 2 H-11 V-6 M4 -2 H11 V-10" fill="none" ${sw} opacity="0.55"/>`, // サボテン
+  (c) => `<path d="M-14 14 L-6 -10 L2 4 L8 -4 L16 14 Z" fill="${c}" ${sw}/>`, // やま
+];
+
+/** マスごとに目印を選ぶ（となり・うえ・ひだりと同じ形・同じ色にしない） */
+function landmarks(cols: number, rows: number, gy: number, rnd: () => number): string {
+  const H = rows * 100;
+  const kind: number[] = [];
+  const col: number[] = [];
+  let out = '';
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      const sky = (r + 0.5) * 100 < Math.min(gy - 8, H);
+      const pool = sky ? SKY_LM : GROUND_LM;
+      const near = [c > 0 ? i - 1 : -1, r > 0 ? i - cols : -1];
+      const base = sky ? 0 : 100;
+      let k = Math.floor(rnd() * pool.length);
+      for (let tries = 0; tries < 20 && near.some((j) => j >= 0 && kind[j] === base + k); tries++) k = (k + 1) % pool.length;
+      let cc = Math.floor(rnd() * LM_COL.length);
+      for (let tries = 0; tries < 20 && near.some((j) => j >= 0 && col[j] === cc); tries++) cc = (cc + 1) % LM_COL.length;
+      kind.push(base + k);
+      col.push(cc);
+      const x = c * 100 + 50 + (rnd() - 0.5) * 22;
+      const y = r * 100 + 50 + (rnd() - 0.5) * 22;
+      out += `<g transform="translate(${f(x)} ${f(y)}) scale(1.35)" style="filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff)">${pool[k]!(LM_COL[cc]!)}</g>`;
+    }
+  return out;
+}
 
 /** 猫（すわった正面。120×120 の枠の中） */
 function cat(fur: Fur, pose: number): string {
@@ -106,7 +163,7 @@ function prop(kind: number, bg: Bg): string {
  * viewBox は (cols*100) × (rows*100)。中央に 120×120 の猫を置き、まわりは散らした飾りで埋める
  * （どのタイルにも ちがう飾りがあるので、絵の場所が見分けられる）。
  */
-export function sceneSvg(idx: number, cols: number, rows: number): string {
+export function sceneSvg(idx: number, cols: number, rows: number, marks = true): string {
   const W = cols * 100;
   const H = rows * 100;
   const world = Math.floor(idx / 5) % 8;
@@ -141,9 +198,10 @@ export function sceneSvg(idx: number, cols: number, rows: number): string {
       : `<g fill="#ffffff" opacity="0.92"><ellipse cx="${f(x)}" cy="${f(y)}" rx="22" ry="8"/><ellipse cx="${f(x - 10)}" cy="${f(y - 6)}" rx="11" ry="8"/><ellipse cx="${f(x + 8)}" cy="${f(y - 8)}" rx="13" ry="9"/></g>`;
   }
   const hills = `<path d="M0 ${f(gy)} Q${f(W * 0.25)} ${f(gy - 18)} ${f(W * 0.5)} ${f(gy)} T${f(W)} ${f(gy)} V${H} H0 Z" fill="${bg.ground}"/><path d="M0 ${f(gy + 14)} Q${f(W * 0.3)} ${f(gy + 2)} ${f(W * 0.62)} ${f(gy + 14)} T${f(W)} ${f(gy + 10)} V${H} H0 Z" fill="${bg.ground2}"/>`;
+  const lms = marks ? landmarks(cols, rows, gy, mulberry32(hash2(idx + 7, cols * 10 + rows))) : '';
   const catG = `<g transform="translate(${f(W / 2 - 60 * s)} ${f(H / 2 - 62 * s)}) scale(${f(s)})">${prop(li, bg)}${cat(fur, li)}</g>`;
   const lg = `g${idx}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none"><defs><linearGradient id="${lg}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg.top}"/><stop offset="1" stop-color="${bg.bottom}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${lg})"/>${sky}${hills}${deco}${catG}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none"><defs><linearGradient id="${lg}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg.top}"/><stop offset="1" stop-color="${bg.bottom}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${lg})"/>${sky}${hills}${deco}${lms}${catG}</svg>`;
 }
 
 export const svgUri = (svg: string): string => `url('data:image/svg+xml;utf8,${encodeURIComponent(svg).replace(/'/g, '%27')}')`;
@@ -172,7 +230,7 @@ export function slideSvg(dir: 0 | 1 | 2 | 3): string {
 
 /** アプリのアイコン: 猫の顔を 2×2 に切って、まんなかにくるくる矢印 */
 export function iconSvg(): string {
-  const scene = sceneSvg(0, 2, 2).replace(/<svg[^>]*>/, '').replace('</svg>', '');
+  const scene = sceneSvg(0, 2, 2, false).replace(/<svg[^>]*>/, '').replace('</svg>', '');
   const K = 0.41; // 100 のマスを 41px に
   const at = [
     [8, 8, 0, 0],
