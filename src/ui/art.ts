@@ -173,10 +173,18 @@ export function slideSvg(dir: 0 | 1 | 2 | 3): string {
 /** アプリのアイコン: 猫の顔を 2×2 に切って、まんなかにくるくる矢印 */
 export function iconSvg(): string {
   const scene = sceneSvg(0, 2, 2).replace(/<svg[^>]*>/, '').replace('</svg>', '');
-  const piece = (x: number, y: number, c: number, r: number): string =>
-    `<svg x="${x}" y="${y}" width="41" height="41" viewBox="${c * 100} ${r * 100} 100 100" overflow="hidden"><g transform="translate(0 0)">${scene}</g></svg>`;
-  return `<rect width="100" height="100" rx="22" fill="#f6f5ef"/>
-  ${piece(8, 8, 0, 0)}${piece(51, 8, 1, 0)}${piece(8, 51, 0, 1)}${piece(51, 51, 1, 1)}
+  const K = 0.41; // 100 のマスを 41px に
+  const at = [
+    [8, 8, 0, 0],
+    [51, 8, 1, 0],
+    [8, 51, 0, 1],
+    [51, 51, 1, 1],
+  ] as const;
+  const clips = at.map(([x, y], i) => `<clipPath id="ic${i}"><rect x="${x}" y="${y}" width="41" height="41" rx="7"/></clipPath>`).join('');
+  const uses = at
+    .map(([x, y, c, r], i) => `<g clip-path="url(#ic${i})"><use href="#icscene" transform="translate(${f(x - c * 100 * K)} ${f(y - r * 100 * K)}) scale(${K})"/></g>`)
+    .join('');
+  return `<defs><g id="icscene">${scene}</g>${clips}</defs><rect width="100" height="100" rx="22" fill="#f6f5ef"/>${uses}
   <circle cx="50" cy="50" r="17" fill="#9179d1" stroke="#f6f5ef" stroke-width="4"/>
   <g transform="translate(36 36) scale(1.17)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.6 a7.4 7.4 0 1 1 -7.1 5.4"/><path d="M6.5 13.8 L4.9 10 L1.5 12.4"/></g>`;
 }
