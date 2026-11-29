@@ -1,0 +1,35 @@
+{
+  "name": "くるくるにゃんこ",
+  "short_name": "くるくるにゃんこ",
+  "start_url": "/kurukuru-nyanko/",
+  "scope": "/kurukuru-nyanko/",
+  "display": "standalone",
+  "background_color": "#f6f5ef",
+  "theme_color": "#f6f5ef",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/kurukuru-nyanko/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/kurukuru-nyanko/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/kurukuru-nyanko/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/kurukuru-nyanko/",
+  "description": "点をタップして区画をくるくる回し、ばらばらになった猫の絵を元に戻す、全 40 面のパズル。",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "puzzle"
+  ]
+}
