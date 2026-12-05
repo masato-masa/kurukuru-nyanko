@@ -21,7 +21,7 @@ const heroHtml = (): string => {
     const c = i % 3;
     return `<div class="hero-tile" data-i="${i}" style="background-position:${c * 50}% ${r * 50}%;transform:translate(${c * 100}%,${r * 100}%)"><span class="hero-face"></span></div>`;
   }).join('');
-  return `<div class="hero-board" role="img" aria-label="猫の絵のタイルが くるくる まわる絵" style="--pic:${sceneUri(0, 3, 3)}">${tiles}<span class="hero-dot">${arrowSvg(1, 22)}</span></div>`;
+  return `<div class="hero-board" role="img" aria-label="猫の絵のタイルがくるくる回る絵" style="--pic:${sceneUri(0, 3, 3)}">${tiles}<span class="hero-dot">${arrowSvg(1, 22)}</span></div>`;
 };
 
 export function renderHome(root: HTMLElement, deps: Deps): () => void {
@@ -37,10 +37,10 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
         <div class="home">
           <div class="home-hero">${heroHtml()}</div>
           <h1 class="home-title">くるくるにゃんこ</h1>
-          <p class="home-sub">くるっと まわして 猫の絵を そろえよう</p>
+          <p class="home-sub">くるっとまわして猫の絵を揃えよう</p>
           <div class="home-buttons">
-            <button class="home-btn primary resume-btn" type="button">${total > 0 ? 'つづきから' : 'はじめる'}</button>
-            <button class="home-btn select-btn" type="button">ステージをえらぶ</button>
+            <button class="home-btn primary resume-btn" type="button">${total > 0 ? '続きから' : '始める'}</button>
+            <button class="home-btn select-btn" type="button">ステージを選ぶ</button>
           </div>
         </div>
         <button class="dev-pill" type="button">テスト用</button>

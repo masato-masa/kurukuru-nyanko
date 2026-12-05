@@ -42,9 +42,9 @@ interface Snap {
 
 const dirWord = (m: Mv): string => {
   const d = m.def;
-  if (d.t === 'rot') return `${d.s === 3 ? '3×3 を ' : ''}${d.d === 1 ? '右' : '左'}まわり`;
-  if (d.t === 'row') return d.d === 1 ? '右へ ずらす' : '左へ ずらす';
-  return d.d === 1 ? '下へ ずらす' : '上へ ずらす';
+  if (d.t === 'rot') return `${d.s === 3 ? '3×3 を ' : ''}${d.d === 1 ? '右' : '左'}周り`;
+  if (d.t === 'row') return d.d === 1 ? '右へずらす' : '左へずらす';
+  return d.d === 1 ? '下へずらす' : '上へずらす';
 };
 
 export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () => void {
@@ -88,7 +88,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     <div class="app game-screen">
       <header class="header">
         <div class="header-row">
-          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="もどる">${iconBack()}</button></div>
+          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="戻る">${iconBack()}</button></div>
           <h1 class="title">ステージ ${level.id}</h1>
           <div class="header-actions">
             <button class="icon-btn help-btn" type="button" aria-label="遊びかた">${iconHelp()}</button>
@@ -96,26 +96,26 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
           </div>
         </div>
         <div class="status-bar">
-          <span class="stat"><span class="stat-label">てすう</span><span class="stat-num moves">0</span><span class="stat-label">/ めやす ${level.par}</span></span>
+          <span class="stat"><span class="stat-label">手数</span><span class="stat-num moves">0</span><span class="stat-label">/ 目安 ${level.par}</span></span>
           <span class="stat"><span class="stat-label">もとどおり</span><span class="stat-num ok">0</span><span class="stat-label">/ ${n}</span></span>
         </div>
       </header>
-      <div class="board-wrap"><div class="stage"><div class="board" role="group" aria-label="猫の絵のタイル。点をタップして、まわりのタイルをまわす"></div></div></div>
+      <div class="board-wrap"><div class="stage"><div class="board" role="group" aria-label="猫の絵のタイル。点をタップして、周りのタイルをまわす"></div></div></div>
       <p class="msg" aria-live="polite"></p>
       <p class="sr-only" aria-live="polite"></p>
       <footer class="footer tools">
-        <button class="tool undo-btn" type="button" aria-label="ひとつもどす" disabled>${iconUndo()}</button>
-        <button class="tool retry-btn" type="button" aria-label="やりなおし">${iconReset()}</button>
+        <button class="tool undo-btn" type="button" aria-label="一つ戻す" disabled>${iconUndo()}</button>
+        <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>
         <button class="tool hint-btn" type="button" aria-label="ヒント">${iconHint()}</button>
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
-          <p class="message-title">そろった！</p>
+          <p class="message-title">揃った！</p>
           <p class="message-stars"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
-            <button class="sheet-btn next-btn" type="button">つぎへ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もういちど</button>
+            <button class="sheet-btn next-btn" type="button">次へ</button>
+            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
             <button class="sheet-btn quiet select-btn" type="button">ステージへ</button>
           </div>
         </div>
@@ -159,13 +159,13 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     el.dataset.move = String(mi);
     if (d.t === 'rot') {
       el.className = `dot ${d.s === 3 ? 'big' : ''} ${d.d === 1 ? 'cw' : 'ccw'}`;
-      el.setAttribute('aria-label', `${d.r + 1} 行 ${d.c + 1} 列から ${d.s}×${d.s} を ${d.d === 1 ? '右' : '左'}まわり`);
+      el.setAttribute('aria-label', `${d.r + 1} 行 ${d.c + 1} 列から ${d.s}×${d.s} を ${d.d === 1 ? '右' : '左'}周り`);
       el.innerHTML = `<span class="dot-in">${arrowSvg(d.d, 20)}</span>`;
       board.appendChild(el);
     } else {
       el.className = `slide-btn ${d.t}`;
       const dir = d.t === 'row' ? (d.d === 1 ? 1 : 3) : d.d === 1 ? 2 : 0;
-      el.setAttribute('aria-label', d.t === 'row' ? `${d.r + 1} 行を ${d.d === 1 ? '右' : '左'}へ ずらす` : `${d.c + 1} 列を ${d.d === 1 ? '下' : '上'}へ ずらす`);
+      el.setAttribute('aria-label', d.t === 'row' ? `${d.r + 1} 行を ${d.d === 1 ? '右' : '左'}へずらす` : `${d.c + 1} 列を ${d.d === 1 ? '下' : '上'}へずらす`);
       el.innerHTML = `<span class="slide-in">${slideSvg(dir as 0 | 1 | 2 | 3)}</span>`;
       stage.appendChild(el);
     }
@@ -419,11 +419,11 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         board.appendChild(sp);
       }
     }
-    srEl.textContent = 'そろった！';
+    srEl.textContent = '揃った！';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
       q('.message-stars').innerHTML = stars(s);
-      q('.message-sub').textContent = `${moves.length} 手（めやす ${level.par} 手）`;
+      q('.message-sub').textContent = `${moves.length} 手（目安 ${level.par} 手）`;
       q('.game-message').hidden = false;
     }, noMotion ? 250 : 1100);
   };
@@ -492,14 +492,14 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     hinting = true;
     clearHint();
     sfx.hint();
-    setMsg('かんがえ中…');
+    setMsg('考え中…');
     const start = cur().state;
     const h = await hinter.next(start, moves.slice());
     hinting = false;
     if (disposed || cleared) return;
     if (cur().state !== start && keyOf(cur().state) !== keyOf(start)) return; // 考えているあいだに動かした
     if (h === null) {
-      setMsg('ずいぶん はなれたよ。「もどす」か「やりなおし」で もどろう', true, 4200);
+      setMsg('ずいぶんはなれたよ。「戻す」か「やり直し」でもどろう', true, 4200);
       undoBtn.classList.add('hint');
       hintMove = -2;
       hintTimer = window.setTimeout(() => {
@@ -512,7 +512,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     hintMove = mi;
     ctls[mi]!.el.classList.add('hint');
     showRegion(mi);
-    setMsg(h.exact ? `ここを おすと いいよ（${dirWord(C.mvs[mi]!)}）` : `ずいぶん はなれたので、まず もどるよ。ここを おす（${dirWord(C.mvs[mi]!)}）`, true);
+    setMsg(h.exact ? `ここを押すといいよ（${dirWord(C.mvs[mi]!)}）` : `ずいぶんはなれたので、まずもどるよ。ここを押す（${dirWord(C.mvs[mi]!)}）`, true);
     window.clearTimeout(hintTimer);
     hintTimer = window.setTimeout(clearHint, 6000);
   };
@@ -547,7 +547,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else if (el.closest('.select-btn')) deps.go({ screen: 'select' });
     else if (el.closest('.tile') && !cleared) {
       sfx.miss();
-      setMsg('● の点を タップしてね', true, 1600);
+      setMsg('● の点をタップしてね', true, 1600);
     }
   };
   root.addEventListener('pointerdown', onDown);
