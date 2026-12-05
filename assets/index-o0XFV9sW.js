@@ -71,7 +71,6 @@
         <div class="home">
           <div class="home-hero">${gs()}</div>
           <h1 class="home-title">くるくるにゃんこ</h1>
-          <p class="home-sub">くるっとまわして猫の絵を揃えよう</p>
           <div class="home-buttons">
             <button class="home-btn primary resume-btn" type="button">${h>0?"続きから":"始める"}</button>
             <button class="home-btn select-btn" type="button">ステージを選ぶ</button>
