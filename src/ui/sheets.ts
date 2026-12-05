@@ -24,16 +24,8 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
 
 export function openHelpSheet(): void {
   openSheet(
-    `<h2 class="sheet-title">遊びかた</h2>
-     <ul class="help-list">
-       <li>盤の <b>● の点</b> を タップすると、まわりの マスが くるっと まわる。猫の絵を もとの ならびに もどそう。</li>
-       <li>点の ◯ の中の やじるしが まわる向き（↻ 右まわり・↺ 左まわり）。▲▼◀▶ は 1 列・1 行を まるごと ずらす。</li>
-       <li>タイルの すみの <b>数字</b> が 絵の ばしょ。向きの ある面では 数字が 左上に くる向きが 正しい。</li>
-       <li>ピンの ついた タイルは うごかない。ピンを ふくむ 点は 出ない。</li>
-       <li>ぜんぶ もとに もどると クリア。手数が めやすに ちかいほど ★が ふえる。</li>
-       <li>こまったら ヒント。つぎに おす 点を ひからせるよ（そのとおり 押せば かならず そろう）。</li>
-       <li>まちがえたら 「ひとつもどす」「やりなおし」。</li>
-     </ul>
+    `<h2 class="sheet-title">遊び方</h2>
+     <ul class="help-list" style="list-style:none;padding-left:0"><li>●の点をタップして周りのマスを回転させ、絵を元の並びに戻します。</li></ul>
      <button class="sheet-btn sheet-close" type="button">とじる</button>`,
   );
 }
